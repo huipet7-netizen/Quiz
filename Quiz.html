@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Quiz Nutricion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        :root {
+            --bg: #0a0a1a;
+            --bg2: #080611;
+            --bg3: #1a1040;
+            --grad: linear-gradient(135deg, #AB47BC, #6D56C9, #FF2D8A);
+            --green: #65CE90;
+            --purple: #6D56C9;
+            --purple-light: #AB47BC;
+            --pink: #EE6A8E;
+            --gold: #FFD54F;
+            --txt: #fff;
+            --txt2: rgba(255,255,255,0.6);
+            --txt3: rgba(255,255,255,0.5);
+            --card: rgba(26, 23, 33, 0.8);
+            --border: rgba(255,255,255,0.08);
+        }
+
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg); color: var(--txt);
+            user-select: none; -webkit-user-select: none;
+        }
+
+        body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+        #app {
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            overflow-y: auto; overflow-x: hidden;
+            -webkit-overflow-scrolling: touch; touch-action: pan-y;
+        }
+
+        .screen {
+            display: none; width: 100%; max-width: 420px;
+            padding: 20px; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh;
+            animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .screen.active { display: flex; }
+        .screen.scroll-mode {
+            justify-content: flex-start;
+            padding-top: 20px;
+            padding-bottom: 40px;
+            min-height: auto;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 20px rgba(255,213,79,0.3); } 50% { box-shadow: 0 0 40px rgba(255,213,79,0.6); } }
+        @keyframes countUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes streakPulse { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+        @keyframes newRecord { 0% { transform: scale(0.8) rotate(-5deg); opacity: 0; } 50% { transform: scale(1.1) rotate(2deg); } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+
+        /* === BUTTONS === */
+        .btn {
+            padding: 16px 48px; border: none; border-radius: 60px;
+            font-family: inherit; font-size: 16px; font-weight: 700;
+            color: var(--txt); background: var(--grad);
+            box-shadow: 0 8px 24px rgba(255, 45, 138, 0.35);
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 48px; touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        /* === START SCREEN === */
+        .start-icon {
+            font-size: 80px; margin-bottom: 24px;
+            background: var(--grad); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; background-clip: text;
+            animation: pulse 2s infinite;
+        }
+        .title {
+            font-size: 36px; font-weight: 800; margin-bottom: 12px;
+            background: var(--grad); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; background-clip: text;
+            text-align: center;
+        }
+        .subtitle { font-size: 16px; font-weight: 500; color: var(--txt2); margin-bottom: 16px; text-align: center; }
+
+        .high-score-badge {
+            display: none; padding: 12px 24px;
+            background: rgba(255, 213, 79, 0.1);
+            border: 1px solid rgba(255, 213, 79, 0.3);
+            border-radius: 60px; margin-bottom: 32px;
+            font-size: 14px; font-weight: 700; color: var(--gold);
+            animation: glow 2s infinite;
+        }
+        .high-score-badge.show { display: flex; align-items: center; gap: 8px; }
+        .high-score-badge i { font-size: 20px; }
+
+        /* === ALREADY PLAYED === */
+        .card {
+            background: var(--card); backdrop-filter: blur(30px);
+            border: 1px solid var(--border); border-radius: 20px;
+            padding: 36px 28px; box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+            text-align: center; width: 100%; max-width: 340px;
+        }
+        .clock-icon { font-size: 64px; color: var(--purple); margin-bottom: 20px; }
+        .already-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+        .already-score-label { font-size: 13px; color: var(--txt3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .already-score {
+            font-size: 48px; font-weight: 800;
+            background: var(--grad); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; background-clip: text;
+            margin: 8px 0 16px;
+        }
+        .already-highscore {
+            font-size: 14px; font-weight: 700; color: var(--gold);
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            margin-bottom: 20px;
+        }
+        .already-message { font-size: 15px; color: var(--txt2); margin-bottom: 28px; }
+
+        /* === QUIZ SCREEN === */
+        .quiz-header { width: 100%; margin-bottom: 16px; }
+        .quiz-top-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .progress-text { font-size: 14px; font-weight: 600; color: var(--txt2); }
+        .score-display {
+            font-size: 14px; font-weight: 700; color: var(--gold);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .score-display i { font-size: 16px; }
+        .streak-display {
+            font-size: 13px; font-weight: 700; color: var(--green);
+            display: flex; align-items: center; gap: 4px;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .streak-display.show { opacity: 1; }
+        .streak-display.pop { animation: streakPulse 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        .progress-bar-wrap { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, #AB47BC, #6D56C9, #FF2D8A); border-radius: 10px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .timer-bar-wrap {
+            width: 100%; height: 3px; background: rgba(255,255,255,0.06);
+            border-radius: 10px; overflow: hidden; margin-top: 8px;
+        }
+        .timer-bar {
+            height: 100%; width: 100%; border-radius: 10px;
+            background: var(--green);
+            transition: width 0.1s linear, background 0.3s;
+        }
+        .timer-bar.warn { background: var(--gold); }
+        .timer-bar.danger { background: var(--pink); }
+
+        .question-card {
+            background: var(--card); backdrop-filter: blur(30px);
+            border: 1px solid var(--border); border-radius: 20px;
+            padding: 0; box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+            width: 100%; max-width: 380px; overflow: hidden; margin-bottom: 20px;
+        }
+        .question-image {
+            width: 100%; height: 180px;
+            background: linear-gradient(135deg, rgba(107,71,188,0.3), rgba(109,86,201,0.3), rgba(101,206,144,0.3));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 80px; color: rgba(255,255,255,0.3); overflow: hidden;
+        }
+        .question-content { padding: 24px; }
+        .question-text { font-size: 18px; font-weight: 700; margin-bottom: 20px; text-align: center; line-height: 1.4; }
+
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn {
+            padding: 14px 20px; border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 60px; font-family: inherit; font-size: 14px;
+            font-weight: 600; color: var(--txt);
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 48px; text-align: left; touch-action: manipulation;
+        }
+        .option-btn:active { transform: scale(0.98); }
+        .option-btn.correct { background: var(--green); border-color: var(--green); color: var(--bg); animation: pulse 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .option-btn.incorrect { background: var(--pink); border-color: var(--pink); color: var(--txt); animation: shake 0.5s; }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+        .option-btn.correct:disabled { opacity: 1; }
+
+        .points-popup {
+            position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px; font-weight: 800; color: var(--gold);
+            pointer-events: none; z-index: 100;
+            animation: pointsFly 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            text-shadow: 0 2px 10px rgba(255,213,79,0.5);
+        }
+        @keyframes pointsFly {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+            30% { opacity: 1; transform: translate(-50%, -70%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -120%) scale(0.8); }
+        }
+
+        .fact-box {
+            display: none; padding: 16px;
+            background: rgba(109, 86, 201, 0.2);
+            border: 1px solid rgba(109, 86, 201, 0.3);
+            border-radius: 14px; margin-top: 16px;
+            animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .fact-box.show { display: block; }
+        .fact-label { font-size: 11px; font-weight: 700; color: var(--purple-light); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+        .fact-text { font-size: 13px; line-height: 1.5; color: var(--txt2); }
+
+        .next-btn { display: none; margin-top: 16px; width: 100%; animation: slideIn 0.5s; }
+        .next-btn.show { display: block; }
+
+        /* === RESULTS SCREEN === */
+        .results-card { max-width: 360px; }
+        .results-icon { font-size: 72px; margin-bottom: 16px; animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        .results-points {
+            font-size: 56px; font-weight: 800;
+            background: var(--grad); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; background-clip: text;
+            margin: 8px 0; animation: countUp 0.8s;
+        }
+        .results-points-label { font-size: 13px; color: var(--txt3); text-transform: uppercase; letter-spacing: 1px; }
+        .results-correct { font-size: 16px; font-weight: 600; color: var(--txt2); margin: 8px 0 20px; }
+
+        .new-record-badge {
+            display: none; padding: 10px 20px;
+            background: rgba(255, 213, 79, 0.15);
+            border: 1px solid rgba(255, 213, 79, 0.4);
+            border-radius: 60px; margin-bottom: 20px;
+            font-size: 15px; font-weight: 800; color: var(--gold);
+            animation: newRecord 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), glow 2s infinite;
+        }
+        .new-record-badge.show { display: inline-flex; align-items: center; gap: 8px; }
+
+        .results-message { font-size: 16px; font-weight: 600; color: var(--txt2); margin-bottom: 20px; }
+
+        .stats-row {
+            display: flex; gap: 12px; margin-bottom: 20px; width: 100%;
+        }
+        .stat-box {
+            flex: 1; padding: 14px 10px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 14px; text-align: center;
+        }
+        .stat-value { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+        .stat-value.green { color: var(--green); }
+        .stat-value.gold { color: var(--gold); }
+        .stat-value.purple { color: var(--purple-light); }
+        .stat-label { font-size: 11px; color: var(--txt3); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .bonus-fact {
+            padding: 16px; background: rgba(101, 206, 144, 0.1);
+            border: 1px solid rgba(101, 206, 144, 0.3);
+            border-radius: 14px; margin-bottom: 24px; text-align: left;
+        }
+        .bonus-label { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+        .bonus-text { font-size: 13px; line-height: 1.5; color: var(--txt2); }
+
+        @media (max-width: 375px) {
+            .title { font-size: 30px; }
+            .question-text { font-size: 16px; }
+            .results-points { font-size: 48px; }
+            .option-btn { font-size: 13px; padding: 12px 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- START SCREEN -->
+        <div id="startScreen" class="screen active">
+            <i class="ph-fill ph-brain start-icon"></i>
+            <h1 class="title">Quiz Nutricion</h1>
+            <p class="subtitle">Pon a prueba tus conocimientos</p>
+            <div class="high-score-badge" id="highScoreBadge">
+                <i class="ph-fill ph-trophy"></i>
+                <span>Record: <span id="highScoreStart">0</span> pts</span>
+            </div>
+            <button class="btn" onclick="startQuiz()">Comenzar</button>
+        </div>
+
+        <!-- ALREADY PLAYED -->
+        <div id="alreadyScreen" class="screen">
+            <div class="card">
+                <i class="ph ph-clock clock-icon"></i>
+                <h2 class="already-title">Ya completaste el quiz de hoy</h2>
+                <div class="already-score-label">Tu puntaje de hoy</div>
+                <div class="already-score" id="prevPoints">0</div>
+                <div class="already-highscore">
+                    <i class="ph-fill ph-trophy"></i>
+                    <span>Record: <span id="highScoreAlready">0</span> pts</span>
+                </div>
+                <p class="already-message">Vuelve manana para superar tu record</p>
+                <button class="btn" onclick="closeQuiz()">Cerrar</button>
+            </div>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quizScreen" class="screen scroll-mode">
+            <div class="quiz-header">
+                <div class="quiz-top-bar">
+                    <span class="progress-text" id="progressText">1/10</span>
+                    <div class="streak-display" id="streakDisplay">
+                        <i class="ph-fill ph-fire"></i>
+                        <span id="streakText">x2</span>
+                    </div>
+                    <div class="score-display">
+                        <i class="ph-fill ph-star"></i>
+                        <span id="liveScore">0</span>
+                    </div>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar" id="progressBar" style="width: 10%"></div>
+                </div>
+                <div class="timer-bar-wrap">
+                    <div class="timer-bar" id="timerBar"></div>
+                </div>
+            </div>
+
+            <div class="question-card">
+                <div class="question-image" id="questionImage">
+                    <i class="ph-fill ph-question"></i>
+                </div>
+                <div class="question-content">
+                    <h2 class="question-text" id="questionText"></h2>
+                    <div class="options" id="optionsContainer"></div>
+                </div>
+            </div>
+
+            <div class="fact-box" id="factBox" style="width:100%; max-width:380px;">
+                <div class="fact-label">Dato curioso</div>
+                <p class="fact-text" id="factText"></p>
+            </div>
+
+            <button class="btn next-btn" id="nextBtn" onclick="nextQuestion()">Siguiente</button>
+            <div style="height: 40px; flex-shrink: 0;"></div>
+        </div>
+
+        <!-- RESULTS SCREEN -->
+        <div id="resultsScreen" class="screen">
+            <div class="card results-card">
+                <div class="results-icon" id="resultsIcon"></div>
+                <h2 style="font-size:24px; font-weight:700; margin-bottom:8px;">Quiz Completado</h2>
+                <div class="results-points-label">Puntaje total</div>
+                <div class="results-points" id="finalPoints">0</div>
+                <div class="new-record-badge" id="newRecordBadge">
+                    <i class="ph-fill ph-trophy"></i> Nuevo Record
+                </div>
+                <p class="results-correct" id="correctCount"></p>
+                <p class="results-message" id="resultsMessage"></p>
+
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="stat-value green" id="statCorrect">0</div>
+                        <div class="stat-label">Correctas</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value gold" id="statStreak">0</div>
+                        <div class="stat-label">Mejor racha</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value purple" id="statSpeed">0s</div>
+                        <div class="stat-label">Promedio</div>
+                    </div>
+                </div>
+
+                <div class="bonus-fact">
+                    <div class="bonus-label">Dato curioso bonus</div>
+                    <p class="bonus-text">Tu intestino tiene mas de 100 millones de neuronas. Por eso le llaman "el segundo cerebro" y lo que comes afecta directamente tu estado de animo.</p>
+                </div>
+
+                <button class="btn" onclick="closeQuiz()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL = 10;
+        const TIME_PER_Q = 15; // seconds
+        const BASE_POINTS = 100;
+        const SPEED_BONUS_MAX = 50;
+        const STREAK_BONUS = 50;
+
+        const questions = [
+            {
+                question: "Es malo comer huevo todos los dias?",
+                options: [
+                    { text: "Si, sube mucho el colesterol", correct: false },
+                    { text: "No, el huevo es un alimento muy completo", correct: true },
+                    { text: "Solo si lo comes frito", correct: false },
+                    { text: "Depende de tu grupo sanguineo", correct: false }
+                ],
+                fact: "El huevo es una excelente fuente de proteina, vitaminas y minerales. Comer 1-2 huevos al dia es seguro para la mayoria.",
+                image: "images/q1.jpg", icon: "ph-egg"
+            },
+            {
+                question: "Cual de estas frutas tiene MAS vitamina C?",
+                options: [
+                    { text: "Naranja", correct: false },
+                    { text: "Guayaba", correct: true },
+                    { text: "Limon", correct: false },
+                    { text: "Manzana", correct: false }
+                ],
+                fact: "La guayaba tiene 4 veces mas vitamina C que la naranja. Una sola guayaba cubre tu requerimiento diario.",
+                image: "images/q2.jpg", icon: "ph-orange-slice"
+            },
+            {
+                question: "Cuanta agua se recomienda tomar al dia?",
+                options: [
+                    { text: "1 litro", correct: false },
+                    { text: "2 a 3 litros", correct: true },
+                    { text: "5 litros", correct: false },
+                    { text: "Solo cuando tengas sed", correct: false }
+                ],
+                fact: "Se recomiendan entre 2 y 3 litros al dia. Cuando sientes sed, tu cuerpo ya esta ligeramente deshidratado.",
+                image: "images/q3.jpg", icon: "ph-drop"
+            },
+            {
+                question: "Los carbohidratos engordan?",
+                options: [
+                    { text: "Si, siempre hay que evitarlos", correct: false },
+                    { text: "No, son la principal fuente de energia", correct: true },
+                    { text: "Solo engordan por la noche", correct: false },
+                    { text: "Solo los de color blanco", correct: false }
+                ],
+                fact: "Los carbohidratos son esenciales. Lo importante es elegir carbohidratos complejos (integrales) y controlar las porciones.",
+                image: "images/q4.jpg", icon: "ph-bread"
+            },
+            {
+                question: "Cual de estos alimentos es mejor fuente de hierro?",
+                options: [
+                    { text: "Platano", correct: false },
+                    { text: "Lechuga", correct: false },
+                    { text: "Espinaca", correct: true },
+                    { text: "Pepino", correct: false }
+                ],
+                fact: "La espinaca es rica en hierro. Para absorberlo mejor, acompanala con vitamina C (limon, naranja).",
+                image: "images/q5.jpg", icon: "ph-leaf"
+            },
+            {
+                question: "Cual es la principal funcion de la fibra en tu cuerpo?",
+                options: [
+                    { text: "Dar energia rapida", correct: false },
+                    { text: "Ayudar a la digestion", correct: true },
+                    { text: "Fortalecer los huesos", correct: false },
+                    { text: "Producir vitaminas", correct: false }
+                ],
+                fact: "La fibra mejora tu digestion, te ayuda a sentirte satisfecho y alimenta las bacterias buenas de tu intestino.",
+                image: "images/q6.jpg", icon: "ph-plant"
+            },
+            {
+                question: "Que vitamina produce tu cuerpo con la luz del sol?",
+                options: [
+                    { text: "Vitamina A", correct: false },
+                    { text: "Vitamina B12", correct: false },
+                    { text: "Vitamina C", correct: false },
+                    { text: "Vitamina D", correct: true }
+                ],
+                fact: "Tu piel produce vitamina D al exponerse al sol. Con 15-20 minutos de sol al dia es suficiente. Esta vitamina es clave para tus huesos.",
+                image: "images/q7.jpg", icon: "ph-sun"
+            },
+            {
+                question: "Cuantas porciones de frutas y verduras se recomiendan al dia?",
+                options: [
+                    { text: "1 a 2", correct: false },
+                    { text: "3 a 4", correct: false },
+                    { text: "5 o mas", correct: true },
+                    { text: "No importa la cantidad", correct: false }
+                ],
+                fact: "La OMS recomienda al menos 5 porciones al dia de frutas y verduras. Esto reduce el riesgo de enfermedades cronicas.",
+                image: "images/q8.jpg", icon: "ph-carrot"
+            },
+            {
+                question: "El aguacate es una fruta o una verdura?",
+                options: [
+                    { text: "Verdura", correct: false },
+                    { text: "Legumbre", correct: false },
+                    { text: "Fruta", correct: true },
+                    { text: "Semilla", correct: false }
+                ],
+                fact: "El aguacate es una fruta, especificamente una baya. Es rico en grasas saludables, potasio y fibra.",
+                image: "images/q9.jpg", icon: "ph-avocado"
+            },
+            {
+                question: "Cual de estos alimentos tiene mas proteina por porcion?",
+                options: [
+                    { text: "Arroz", correct: false },
+                    { text: "Pollo", correct: true },
+                    { text: "Lechuga", correct: false },
+                    { text: "Pan blanco", correct: false }
+                ],
+                fact: "El pollo tiene aproximadamente 31g de proteina por cada 100g. Es una de las fuentes de proteina mas accesibles y versatiles.",
+                image: "images/q10.jpg", icon: "ph-fork-knife"
+            }
+        ];
+
+        // STATE
+        let currentQ = 0;
+        let totalPoints = 0;
+        let correctCount = 0;
+        let streak = 0;
+        let bestStreak = 0;
+        let answered = false;
+        let questionStartTime = 0;
+        let timerInterval = null;
+        let totalResponseTime = 0;
+
+        const screens = {
+            start: document.getElementById('startScreen'),
+            already: document.getElementById('alreadyScreen'),
+            quiz: document.getElementById('quizScreen'),
+            results: document.getElementById('resultsScreen')
+        };
+
+        function showScreen(name) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[name].classList.add('active');
+        }
+
+        function today() { return new Date().toISOString().split('T')[0]; }
+        function playedToday() { return localStorage.getItem('quiz_nutri_date') === today(); }
+        function getHighScore() { return parseInt(localStorage.getItem('quiz_nutri_high') || '0'); }
+
+        function saveResult(points) {
+            localStorage.setItem('quiz_nutri_date', today());
+            localStorage.setItem('quiz_nutri_points', points);
+            const high = getHighScore();
+            if (points > high) {
+                localStorage.setItem('quiz_nutri_high', points);
+                return true; // new record
+            }
+            return false;
+        }
+
+        // INIT
+        window.addEventListener('load', () => {
+            const high = getHighScore();
+            if (high > 0) {
+                document.getElementById('highScoreBadge').classList.add('show');
+                document.getElementById('highScoreStart').textContent = high;
+            }
+        });
+
+        function startQuiz() {
+            if (playedToday()) {
+                document.getElementById('prevPoints').textContent = localStorage.getItem('quiz_nutri_points') || '0';
+                document.getElementById('highScoreAlready').textContent = getHighScore();
+                showScreen('already');
+                return;
+            }
+            currentQ = 0; totalPoints = 0; correctCount = 0;
+            streak = 0; bestStreak = 0; answered = false; totalResponseTime = 0;
+            document.getElementById('liveScore').textContent = '0';
+            document.getElementById('streakDisplay').classList.remove('show');
+            showScreen('quiz');
+            loadQuestion();
+        }
+
+        function startTimer() {
+            const bar = document.getElementById('timerBar');
+            bar.style.width = '100%';
+            bar.className = 'timer-bar';
+            questionStartTime = Date.now();
+            let elapsed = 0;
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (answered) { clearInterval(timerInterval); return; }
+                elapsed = (Date.now() - questionStartTime) / 1000;
+                const pct = Math.max(0, 1 - elapsed / TIME_PER_Q) * 100;
+                bar.style.width = pct + '%';
+
+                if (pct < 20) bar.className = 'timer-bar danger';
+                else if (pct < 50) bar.className = 'timer-bar warn';
+                else bar.className = 'timer-bar';
+
+                if (elapsed >= TIME_PER_Q) {
+                    clearInterval(timerInterval);
+                    autoAnswer();
+                }
+            }, 100);
+        }
+
+        function autoAnswer() {
+            if (answered) return;
+            answered = true;
+            streak = 0;
+            const btns = document.querySelectorAll('.option-btn');
+            const q = questions[currentQ];
+            q.options.forEach((opt, i) => { if (opt.correct) btns[i].classList.add('correct'); });
+            btns.forEach(b => b.disabled = true);
+            document.getElementById('factText').textContent = "Se acabo el tiempo. " + q.fact;
+            document.getElementById('factBox').classList.add('show');
+            updateStreakUI();
+            setTimeout(() => {
+                document.getElementById('nextBtn').classList.add('show');
+                document.getElementById('factBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = questions[currentQ];
+
+            document.getElementById('progressText').textContent = `${currentQ + 1}/${TOTAL}`;
+            document.getElementById('progressBar').style.width = `${((currentQ + 1) / TOTAL) * 100}%`;
+            document.getElementById('questionText').textContent = q.question;
+
+            // Image
+            const imgC = document.getElementById('questionImage');
+            const img = new Image();
+            img.onload = function() {
+                imgC.innerHTML = '';
+                imgC.appendChild(img);
+                img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+            };
+            img.onerror = function() { imgC.innerHTML = `<i class="ph-fill ${q.icon}"></i>`; };
+            img.src = q.image;
+
+            // Options
+            const optC = document.getElementById('optionsContainer');
+            optC.innerHTML = '';
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.text;
+                btn.onclick = () => selectAnswer(i);
+                optC.appendChild(btn);
+            });
+
+            document.getElementById('factBox').classList.remove('show');
+            document.getElementById('nextBtn').classList.remove('show');
+
+            startTimer();
+        }
+
+        function showPointsPopup(pts) {
+            const el = document.createElement('div');
+            el.className = 'points-popup';
+            el.textContent = '+' + pts;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function updateStreakUI() {
+            const sd = document.getElementById('streakDisplay');
+            if (streak >= 2) {
+                sd.classList.add('show');
+                document.getElementById('streakText').textContent = 'x' + streak;
+                sd.classList.remove('pop');
+                void sd.offsetWidth;
+                sd.classList.add('pop');
+            } else {
+                sd.classList.remove('show');
+            }
+        }
+
+        function selectAnswer(index) {
+            if (answered) return;
+            answered = true;
+            clearInterval(timerInterval);
+
+            const elapsed = (Date.now() - questionStartTime) / 1000;
+            totalResponseTime += elapsed;
+            const q = questions[currentQ];
+            const btns = document.querySelectorAll('.option-btn');
+            const isCorrect = q.options[index].correct;
+
+            if (isCorrect) {
+                correctCount++;
+                streak++;
+                if (streak > bestStreak) bestStreak = streak;
+
+                // Calculate points
+                let pts = BASE_POINTS;
+                const speedBonus = Math.round(Math.max(0, SPEED_BONUS_MAX * (1 - elapsed / TIME_PER_Q)));
+                pts += speedBonus;
+                if (streak >= 2) pts += STREAK_BONUS * (streak - 1);
+
+                totalPoints += pts;
+                btns[index].classList.add('correct');
+                showPointsPopup(pts);
+                document.getElementById('liveScore').textContent = totalPoints;
+            } else {
+                streak = 0;
+                btns[index].classList.add('incorrect');
+                q.options.forEach((opt, i) => { if (opt.correct) btns[i].classList.add('correct'); });
+            }
+
+            btns.forEach(b => b.disabled = true);
+            updateStreakUI();
+
+            document.getElementById('factText').textContent = q.fact;
+            document.getElementById('factBox').classList.add('show');
+            setTimeout(() => document.getElementById('factBox').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+
+            setTimeout(() => {
+                document.getElementById('nextBtn').classList.add('show');
+                document.getElementById('nextBtn').scrollIntoView({ behavior: 'smooth', block: 'end' });
+            }, 1200);
+        }
+
+        function nextQuestion() {
+            currentQ++;
+            if (currentQ < TOTAL) {
+                loadQuestion();
+                // Scroll to top of quiz
+                document.getElementById('app').scrollTop = 0;
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const isNewRecord = saveResult(totalPoints);
+
+            document.getElementById('finalPoints').textContent = totalPoints;
+            document.getElementById('correctCount').textContent = `${correctCount}/${TOTAL} respuestas correctas`;
+            document.getElementById('statCorrect').textContent = correctCount;
+            document.getElementById('statStreak').textContent = bestStreak;
+            const avg = correctCount > 0 ? (totalResponseTime / TOTAL).toFixed(1) : '0';
+            document.getElementById('statSpeed').textContent = avg + 's';
+
+            if (isNewRecord) {
+                document.getElementById('newRecordBadge').classList.add('show');
+            } else {
+                document.getElementById('newRecordBadge').classList.remove('show');
+            }
+
+            let msg, icon;
+            if (correctCount === TOTAL) {
+                msg = 'Perfecto! Eres experto en nutricion!';
+                icon = '<i class="ph-fill ph-star" style="color:var(--gold)"></i>';
+            } else if (correctCount >= 7) {
+                msg = 'Muy bien! Sabes bastante de nutricion';
+                icon = '<i class="ph-fill ph-thumbs-up" style="color:var(--green)"></i>';
+            } else if (correctCount >= 4) {
+                msg = 'Buen intento! Sigue aprendiendo';
+                icon = '<i class="ph-fill ph-book" style="color:var(--purple-light)"></i>';
+            } else {
+                msg = 'La nutricion es un mundo por descubrir!';
+                icon = '<i class="ph-fill ph-plant" style="color:var(--green)"></i>';
+            }
+
+            document.getElementById('resultsMessage').textContent = msg;
+            document.getElementById('resultsIcon').innerHTML = icon;
+
+            showScreen('results');
+        }
+
+        function closeQuiz() {
+            currentQ = 0; totalPoints = 0; correctCount = 0;
+            streak = 0; bestStreak = 0; answered = false;
+            clearInterval(timerInterval);
+
+            const high = getHighScore();
+            if (high > 0) {
+                document.getElementById('highScoreBadge').classList.add('show');
+                document.getElementById('highScoreStart').textContent = high;
+            }
+            showScreen('start');
+        }
+    </script>
+</body>
+</html>

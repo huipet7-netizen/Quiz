@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Quiz Nutricion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        :root {
+            --bg: #0c0c1e;
+            --card: rgba(255,255,255,0.06);
+            --card-border: rgba(255,255,255,0.1);
+            --txt: #fff;
+            --txt2: rgba(255,255,255,0.7);
+            --txt3: rgba(255,255,255,0.45);
+            --gold: #FFD54F;
+            --correct: #00E676;
+            --wrong: #FF5252;
+        }
+
+        html, body {
+            width: 100%; height: 100%;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg); color: var(--txt);
+            user-select: none; -webkit-user-select: none;
+            overflow: hidden;
+        }
+
+        body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+        #app {
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            align-items: center;
+            overflow-y: auto; overflow-x: hidden;
+            -webkit-overflow-scrolling: touch; touch-action: pan-y;
+            position: relative;
+        }
+
+        /* === ANIMATED BACKGROUND === */
+        .bg-glow {
+            position: fixed; top: -30%; left: -30%;
+            width: 160%; height: 160%;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.35;
+            transition: background 1.2s ease;
+            pointer-events: none; z-index: 0;
+            background: radial-gradient(circle, #6C63FF 0%, transparent 70%);
+        }
+
+        /* === SCREENS === */
+        .screen {
+            display: none; width: 100%; max-width: 400px;
+            padding: 24px 20px 40px; flex-direction: column;
+            align-items: center;
+            position: relative; z-index: 1;
+            animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .screen.center-content { justify-content: center; min-height: 100vh; }
+        .screen.active { display: flex; }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+        @keyframes popBig { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.2); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 20px var(--glow-color, rgba(255,213,79,0.3)); } 50% { box-shadow: 0 0 40px var(--glow-color, rgba(255,213,79,0.6)); } }
+        @keyframes confettiFall { 0% { transform: translateY(-10px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+        @keyframes streakFire { 0% { transform: scale(1); } 50% { transform: scale(1.4); } 100% { transform: scale(1); } }
+        @keyframes pointsFly { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -70%) scale(1.3); } 70% { opacity: 1; transform: translate(-50%, -80%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -120%) scale(0.9); } }
+        @keyframes newRecord { 0% { transform: scale(0) rotate(-10deg); } 60% { transform: scale(1.15) rotate(3deg); } 100% { transform: scale(1) rotate(0deg); } }
+        @keyframes bounceIn { 0% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.05); } 70% { transform: scale(0.9); } 100% { transform: scale(1); opacity: 1; } }
+
+        /* === BUTTONS === */
+        .btn {
+            padding: 18px 52px; border: none; border-radius: 60px;
+            font-family: inherit; font-size: 17px; font-weight: 800;
+            color: #fff; cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            min-height: 52px; touch-action: manipulation;
+            position: relative; overflow: hidden;
+        }
+        .btn:active { transform: scale(0.94); }
+        .btn-primary {
+            background: linear-gradient(135deg, #6C63FF, #E040FB);
+            box-shadow: 0 8px 32px rgba(108, 99, 255, 0.4);
+        }
+        .btn-theme {
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: background 1s ease, box-shadow 1s ease;
+        }
+
+        /* === START SCREEN === */
+        .start-emoji { font-size: 72px; margin-bottom: 16px; animation: float 3s ease-in-out infinite; }
+        .start-title {
+            font-size: 38px; font-weight: 900; margin-bottom: 8px;
+            background: linear-gradient(135deg, #6C63FF, #E040FB, #FF6B6B);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; text-align: center; line-height: 1.1;
+        }
+        .start-sub { font-size: 16px; color: var(--txt2); margin-bottom: 12px; text-align: center; }
+
+        .highscore-pill {
+            display: none; padding: 10px 22px;
+            background: rgba(255,213,79,0.12);
+            border: 1px solid rgba(255,213,79,0.3);
+            border-radius: 60px; margin-bottom: 36px;
+            font-size: 14px; font-weight: 700; color: var(--gold);
+            gap: 8px; align-items: center;
+            animation: glow 2.5s infinite;
+            --glow-color: rgba(255,213,79,0.3);
+        }
+        .highscore-pill.show { display: flex; }
+
+        /* === ALREADY PLAYED === */
+        .card {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 28px; padding: 40px 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            text-align: center; width: 100%;
+        }
+        .already-emoji { font-size: 64px; margin-bottom: 20px; }
+        .already-title { font-size: 22px; font-weight: 800; margin-bottom: 16px; }
+        .already-pts {
+            font-size: 52px; font-weight: 900;
+            background: linear-gradient(135deg, #6C63FF, #E040FB);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin: 12px 0 8px;
+        }
+        .already-label { font-size: 12px; color: var(--txt3); text-transform: uppercase; letter-spacing: 2px; }
+        .already-high {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            font-size: 14px; font-weight: 700; color: var(--gold); margin: 16px 0 24px;
+        }
+        .already-msg { font-size: 15px; color: var(--txt2); margin-bottom: 28px; }
+
+        /* === QUIZ HEADER === */
+        .quiz-header {
+            width: 100%;
+            margin-bottom: 12px;
+            position: sticky; top: 0; z-index: 10;
+            padding: 16px 16px 12px;
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            border-radius: 0 0 20px 20px;
+        }
+        .quiz-top {
+            display: flex; align-items: center; justify-content: space-between;
+            margin: 0 0 8px;
+        }
+        .q-counter {
+            font-size: 13px; font-weight: 700; color: var(--txt2);
+            background: rgba(255,255,255,0.08); padding: 6px 14px; border-radius: 20px;
+        }
+        .streak-badge {
+            font-size: 14px; font-weight: 800; color: #FF9100;
+            display: flex; align-items: center; gap: 4px;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .streak-badge.show { opacity: 1; }
+        .streak-badge.pop { animation: streakFire 0.5s; }
+        .score-live {
+            font-size: 15px; font-weight: 800; color: var(--gold);
+            display: flex; align-items: center; gap: 5px;
+            background: rgba(255,213,79,0.1); padding: 6px 14px; border-radius: 20px;
+        }
+        .progress-track { width: 100%; height: 4px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+        .progress-fill {
+            height: 100%; border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1), background 1s ease;
+        }
+        .timer-circle {
+            width: 52px; height: 52px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: 900; color: #fff;
+            position: relative;
+            margin: 10px auto 0;
+        }
+        .timer-circle svg {
+            position: absolute; top: 0; left: 0;
+            width: 52px; height: 52px;
+            transform: rotate(-90deg);
+        }
+        .timer-circle svg circle {
+            fill: none; stroke-width: 3.5;
+        }
+        .timer-bg { stroke: rgba(255,255,255,0.15); }
+        .timer-fg { stroke-linecap: round; transition: stroke-dashoffset 0.1s linear, stroke 0.3s; }
+        .timer-num { position: relative; z-index: 1; }
+
+        /* === QUESTION === */
+        .q-card {
+            width: 100%; border-radius: 24px; overflow: hidden;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 16px;
+            transition: border-color 1s ease;
+        }
+        .q-img {
+            width: 100%; height: 190px; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.03); font-size: 64px;
+        }
+        .q-img img { width: 100%; height: 100%; object-fit: cover; }
+        .q-body { padding: 24px 20px; }
+        .q-tag {
+            display: inline-block; padding: 5px 14px;
+            border-radius: 20px; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1px;
+            margin-bottom: 14px;
+            transition: background 1s ease, color 1s ease;
+        }
+        .q-text { font-size: 19px; font-weight: 800; text-align: center; line-height: 1.35; margin-bottom: 22px; }
+
+        .opts { display: flex; flex-direction: column; gap: 10px; }
+        .opt {
+            padding: 15px 20px; border-radius: 16px;
+            font-family: inherit; font-size: 15px; font-weight: 600;
+            color: var(--txt); text-align: left;
+            background: rgba(255,255,255,0.06);
+            border: 2px solid rgba(255,255,255,0.08);
+            cursor: pointer; transition: all 0.3s;
+            min-height: 50px; touch-action: manipulation;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .opt:active { transform: scale(0.97); }
+        .opt .opt-letter {
+            width: 30px; height: 30px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 800; flex-shrink: 0;
+            background: rgba(255,255,255,0.08);
+            transition: background 0.3s, color 0.3s;
+        }
+        .opt.correct { background: var(--correct); border-color: var(--correct); color: #0c0c1e; animation: popBig 0.5s; }
+        .opt.correct .opt-letter { background: rgba(0,0,0,0.15); color: #0c0c1e; }
+        .opt.wrong { background: var(--wrong); border-color: var(--wrong); animation: shake 0.5s; }
+        .opt.wrong .opt-letter { background: rgba(0,0,0,0.15); }
+        .opt:disabled { cursor: not-allowed; opacity: 0.5; }
+        .opt.correct:disabled, .opt.wrong:disabled { opacity: 1; }
+
+        /* === FACT BOX === */
+        .fact {
+            display: none; width: 100%; padding: 18px 20px;
+            border-radius: 18px; margin-bottom: 16px;
+            animation: slideUp 0.5s;
+            transition: background 1s ease, border-color 1s ease;
+        }
+        .fact.show { display: block; }
+        .fact-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .fact-head span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .fact p { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.85); }
+
+        .next-wrap { display: none; width: 100%; animation: slideUp 0.5s; }
+        .next-wrap.show { display: block; }
+
+        /* === POINTS POPUP === */
+        .pts-pop {
+            position: fixed; top: 45%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px; font-weight: 900; color: var(--gold);
+            pointer-events: none; z-index: 200;
+            animation: pointsFly 2s ease-out forwards;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+            background: rgba(0,0,0,0.65);
+            padding: 8px 24px;
+            border-radius: 20px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* === CONFETTI === */
+        .confetti-piece {
+            position: fixed; top: -10px;
+            width: 10px; height: 10px;
+            border-radius: 2px; z-index: 150;
+            pointer-events: none;
+            animation: confettiFall 2.5s linear forwards;
+        }
+
+        /* === RESULTS === */
+        .results-card { max-width: 360px; }
+        .r-emoji { font-size: 72px; margin-bottom: 16px; animation: bounceIn 0.8s; }
+        .r-title { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
+        .r-pts-label { font-size: 12px; color: var(--txt3); text-transform: uppercase; letter-spacing: 2px; }
+        .r-pts {
+            font-size: 60px; font-weight: 900;
+            background: linear-gradient(135deg, #6C63FF, #E040FB, #FF6B6B);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin: 4px 0 12px; animation: popBig 0.8s;
+        }
+        .new-record {
+            display: none; padding: 10px 24px;
+            background: linear-gradient(135deg, rgba(255,213,79,0.2), rgba(255,152,0,0.2));
+            border: 1px solid rgba(255,213,79,0.4);
+            border-radius: 60px; margin-bottom: 16px;
+            font-size: 16px; font-weight: 900; color: var(--gold);
+            animation: newRecord 0.8s, glow 2s infinite;
+            --glow-color: rgba(255,213,79,0.4);
+        }
+        .new-record.show { display: inline-flex; align-items: center; gap: 8px; }
+        .r-msg { font-size: 16px; font-weight: 600; color: var(--txt2); margin-bottom: 20px; }
+        .r-correct { font-size: 15px; color: var(--txt2); margin-bottom: 20px; }
+
+        .stats {
+            display: flex; gap: 10px; margin-bottom: 20px; width: 100%;
+        }
+        .stat {
+            flex: 1; padding: 14px 8px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px; text-align: center;
+        }
+        .stat-val { font-size: 24px; font-weight: 900; margin-bottom: 3px; }
+        .stat-lbl { font-size: 10px; color: var(--txt3); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .bonus {
+            width: 100%; padding: 18px; text-align: left;
+            background: rgba(108, 99, 255, 0.1);
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            border-radius: 16px; margin-bottom: 24px;
+        }
+        .bonus-lbl { font-size: 11px; font-weight: 700; color: #6C63FF; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+        .bonus p { font-size: 13px; line-height: 1.5; color: var(--txt2); }
+
+        @media (max-width: 375px) {
+            .start-title { font-size: 32px; }
+            .q-text { font-size: 17px; }
+            .r-pts { font-size: 50px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow" id="bgGlow"></div>
+    <div id="app">
+        <!-- START -->
+        <div id="startScreen" class="screen center-content active">
+            <div class="start-emoji">🧠</div>
+            <h1 class="start-title">Quiz<br>Nutricion</h1>
+            <p class="start-sub">Aprende mientras juegas</p>
+            <div class="highscore-pill" id="hsPill">
+                <i class="ph-fill ph-trophy"></i>
+                <span>Record: <span id="hsStart">0</span> pts</span>
+            </div>
+            <button class="btn btn-primary" onclick="startQuiz()">Jugar</button>
+        </div>
+
+        <!-- ALREADY PLAYED -->
+        <div id="alreadyScreen" class="screen center-content">
+            <div class="card">
+                <div class="already-emoji">😴</div>
+                <h2 class="already-title">Ya jugaste hoy</h2>
+                <div class="already-label">Tu puntaje</div>
+                <div class="already-pts" id="prevPts">0</div>
+                <div class="already-high">
+                    <i class="ph-fill ph-trophy"></i>
+                    Record: <span id="hsAlready">0</span> pts
+                </div>
+                <p class="already-msg">Manana hay nuevo quiz. Podras superar tu record?</p>
+                <button class="btn btn-primary" onclick="closeQuiz()">Cerrar</button>
+            </div>
+        </div>
+
+        <!-- QUIZ -->
+        <div id="quizScreen" class="screen">
+            <div class="quiz-header" id="quizHeader">
+                <div class="quiz-top">
+                    <div class="q-counter" id="qCounter">1/10</div>
+                    <div class="streak-badge" id="streakBadge">🔥 <span id="streakNum">x2</span></div>
+                    <div class="score-live"><i class="ph-fill ph-star"></i> <span id="liveScore">0</span></div>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill" style="width:10%"></div>
+                </div>
+                <div class="timer-circle" id="timerCircle">
+                    <svg viewBox="0 0 52 52"><circle class="timer-bg" cx="26" cy="26" r="22"></circle><circle class="timer-fg" id="timerFg" cx="26" cy="26" r="22"></circle></svg>
+                    <span class="timer-num" id="timerNum">15</span>
+                </div>
+            </div>
+
+            <div class="q-card" id="qCard">
+                <div class="q-img" id="qImg"></div>
+                <div class="q-body">
+                    <div class="q-tag" id="qTag">Mito vs Realidad</div>
+                    <h2 class="q-text" id="qText"></h2>
+                    <div class="opts" id="optsBox"></div>
+                </div>
+            </div>
+
+            <div class="fact" id="factBox">
+                <div class="fact-head">
+                    <span>💡</span>
+                    <span id="factLabel">Sabias que...</span>
+                </div>
+                <p id="factText"></p>
+            </div>
+
+            <div class="next-wrap" id="nextWrap">
+                <button class="btn btn-theme" id="nextBtn" onclick="nextQ()" style="width:100%;">Siguiente</button>
+            </div>
+        </div>
+
+        <!-- RESULTS -->
+        <div id="resultsScreen" class="screen center-content">
+            <div class="card results-card">
+                <div class="r-emoji" id="rEmoji">⭐</div>
+                <h2 class="r-title">Quiz Completado</h2>
+                <div class="r-pts-label">Puntaje total</div>
+                <div class="r-pts" id="rPts">0</div>
+                <div class="new-record" id="newRec"><i class="ph-fill ph-trophy"></i> Nuevo Record!</div>
+                <p class="r-correct" id="rCorrect">0/10 correctas</p>
+                <p class="r-msg" id="rMsg"></p>
+                <div class="stats">
+                    <div class="stat"><div class="stat-val" id="sCorrect" style="color:var(--correct)">0</div><div class="stat-lbl">Correctas</div></div>
+                    <div class="stat"><div class="stat-val" id="sStreak" style="color:#FF9100">0</div><div class="stat-lbl">Racha</div></div>
+                    <div class="stat"><div class="stat-val" id="sSpeed" style="color:#6C63FF">0s</div><div class="stat-lbl">Promedio</div></div>
+                </div>
+                <div class="bonus">
+                    <div class="bonus-lbl">Dato bonus</div>
+                    <p>Tu intestino tiene mas de 100 millones de neuronas. Lo que comes afecta directamente tu humor, tu energia y hasta como piensas.</p>
+                </div>
+                <button class="btn btn-primary" onclick="closeQuiz()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const TOTAL = 10, TIME_Q = 15, BASE_PTS = 100, SPEED_MAX = 50, STREAK_BONUS = 50;
+
+    const themes = [
+        { bg: '#FF6B35', grad: 'linear-gradient(135deg, #FF6B35, #F7931A)', tag: 'Mito vs Realidad', tagBg: 'rgba(255,107,53,0.2)', tagColor: '#FF6B35', factBg: 'rgba(255,107,53,0.12)', factBorder: 'rgba(255,107,53,0.25)' },
+        { bg: '#FF2D87', grad: 'linear-gradient(135deg, #FF2D87, #FF6B6B)', tag: 'Nutrientes', tagBg: 'rgba(255,45,135,0.2)', tagColor: '#FF2D87', factBg: 'rgba(255,45,135,0.12)', factBorder: 'rgba(255,45,135,0.25)' },
+        { bg: '#00BCD4', grad: 'linear-gradient(135deg, #00BCD4, #26C6DA)', tag: 'Habitos', tagBg: 'rgba(0,188,212,0.2)', tagColor: '#00BCD4', factBg: 'rgba(0,188,212,0.12)', factBorder: 'rgba(0,188,212,0.25)' },
+        { bg: '#FF9100', grad: 'linear-gradient(135deg, #FF9100, #FFB300)', tag: 'Mito vs Realidad', tagBg: 'rgba(255,145,0,0.2)', tagColor: '#FF9100', factBg: 'rgba(255,145,0,0.12)', factBorder: 'rgba(255,145,0,0.25)' },
+        { bg: '#00E676', grad: 'linear-gradient(135deg, #00C853, #69F0AE)', tag: 'Nutrientes', tagBg: 'rgba(0,230,118,0.2)', tagColor: '#00E676', factBg: 'rgba(0,230,118,0.12)', factBorder: 'rgba(0,230,118,0.25)' },
+        { bg: '#8BC34A', grad: 'linear-gradient(135deg, #7CB342, #AED581)', tag: 'Habitos', tagBg: 'rgba(139,195,74,0.2)', tagColor: '#8BC34A', factBg: 'rgba(139,195,74,0.12)', factBorder: 'rgba(139,195,74,0.25)' },
+        { bg: '#FFD600', grad: 'linear-gradient(135deg, #FFC107, #FFEB3B)', tag: 'Nutrientes', tagBg: 'rgba(255,214,0,0.2)', tagColor: '#FFD600', factBg: 'rgba(255,214,0,0.12)', factBorder: 'rgba(255,214,0,0.25)' },
+        { bg: '#E040FB', grad: 'linear-gradient(135deg, #AB47BC, #E040FB)', tag: 'Habitos', tagBg: 'rgba(224,64,251,0.2)', tagColor: '#E040FB', factBg: 'rgba(224,64,251,0.12)', factBorder: 'rgba(224,64,251,0.25)' },
+        { bg: '#66BB6A', grad: 'linear-gradient(135deg, #43A047, #81C784)', tag: 'Sabias que...', tagBg: 'rgba(102,187,106,0.2)', tagColor: '#66BB6A', factBg: 'rgba(102,187,106,0.12)', factBorder: 'rgba(102,187,106,0.25)' },
+        { bg: '#FF5252', grad: 'linear-gradient(135deg, #F44336, #FF8A80)', tag: 'Nutrientes', tagBg: 'rgba(255,82,82,0.2)', tagColor: '#FF5252', factBg: 'rgba(255,82,82,0.12)', factBorder: 'rgba(255,82,82,0.25)' },
+    ];
+
+    const questions = [
+        { q: "Es malo comer huevo todos los dias?", opts: ["Si, sube mucho el colesterol","No, es un alimento muy completo","Solo si lo comes frito","Depende del grupo sanguineo"], ans: 1, fact: "El huevo es excelente fuente de proteina, vitaminas y minerales. Comer 1-2 al dia es seguro para la mayoria.", img: "images/q1.jpg" },
+        { q: "Cual de estas frutas tiene MAS vitamina C?", opts: ["Naranja","Guayaba","Limon","Manzana"], ans: 1, fact: "La guayaba tiene 4 veces mas vitamina C que la naranja. Una sola cubre tu requerimiento diario.", img: "images/q2.jpg" },
+        { q: "Cuanta agua se recomienda tomar al dia?", opts: ["1 litro","2 a 3 litros","5 litros","Solo cuando tengas sed"], ans: 1, fact: "Se recomiendan 2-3 litros al dia. Cuando sientes sed, tu cuerpo ya esta ligeramente deshidratado.", img: "images/q3.jpg" },
+        { q: "Los carbohidratos engordan?", opts: ["Si, hay que evitarlos","No, son la principal fuente de energia","Solo por la noche","Solo los blancos"], ans: 1, fact: "Son esenciales para tu cuerpo. Elige carbohidratos complejos (integrales) y controla las porciones.", img: "images/q4.jpg" },
+        { q: "Cual es mejor fuente de hierro?", opts: ["Platano","Lechuga","Espinaca","Pepino"], ans: 2, fact: "La espinaca es rica en hierro. Acompanala con vitamina C (limon) para absorberlo mejor.", img: "images/q5.jpg" },
+        { q: "Cual es la funcion principal de la fibra?", opts: ["Dar energia rapida","Ayudar a la digestion","Fortalecer huesos","Producir vitaminas"], ans: 1, fact: "La fibra mejora tu digestion, te mantiene satisfecho y alimenta las bacterias buenas de tu intestino.", img: "images/q6.jpg" },
+        { q: "Que vitamina produce tu cuerpo con el sol?", opts: ["Vitamina A","Vitamina B12","Vitamina C","Vitamina D"], ans: 3, fact: "Tu piel produce vitamina D con el sol. 15-20 minutos al dia es suficiente. Es clave para tus huesos.", img: "images/q7.jpg" },
+        { q: "Cuantas porciones de frutas y verduras al dia?", opts: ["1 a 2","3 a 4","5 o mas","No importa"], ans: 2, fact: "La OMS recomienda minimo 5 porciones diarias. Reduce el riesgo de enfermedades cronicas.", img: "images/q8.jpg" },
+        { q: "El aguacate es fruta o verdura?", opts: ["Verdura","Legumbre","Fruta","Semilla"], ans: 2, fact: "Es una fruta (una baya). Rico en grasas saludables, potasio y fibra. Uno de los superalimentos.", img: "images/q9.jpg" },
+        { q: "Cual tiene mas proteina por porcion?", opts: ["Arroz","Pollo","Lechuga","Pan blanco"], ans: 1, fact: "El pollo tiene ~31g de proteina por 100g. Es una de las fuentes mas accesibles y versatiles.", img: "images/q10.jpg" }
+    ];
+
+    let cq = 0, pts = 0, correct = 0, streak = 0, bestStreak = 0, answered = false, qStart = 0, timerInt = null, totalTime = 0;
+    const letters = ['A','B','C','D'];
+
+    const $ = id => document.getElementById(id);
+    const screens = { start: $('startScreen'), already: $('alreadyScreen'), quiz: $('quizScreen'), results: $('resultsScreen') };
+
+    function showScreen(n) { Object.values(screens).forEach(s => s.classList.remove('active')); screens[n].classList.add('active'); }
+    function today() { return new Date().toISOString().split('T')[0]; }
+    function played() { return localStorage.getItem('qfun_date') === today(); }
+    function hs() { return parseInt(localStorage.getItem('qfun_hs') || '0'); }
+
+    function save(p) {
+        localStorage.setItem('qfun_date', today());
+        localStorage.setItem('qfun_pts', p);
+        const h = hs();
+        if (p > h) { localStorage.setItem('qfun_hs', p); return true; }
+        return false;
+    }
+
+    window.addEventListener('load', () => {
+        const h = hs();
+        if (h > 0) { $('hsPill').classList.add('show'); $('hsStart').textContent = h; }
+    });
+
+    function applyTheme(i) {
+        const t = themes[i];
+        $('bgGlow').style.background = `radial-gradient(circle, ${t.bg} 0%, transparent 70%)`;
+        $('progressFill').style.background = t.grad;
+        $('timerFg').style.stroke = t.bg;
+        $('qCard').style.borderColor = `${t.bg}22`;
+        $('qTag').style.background = t.tagBg;
+        $('qTag').style.color = t.tagColor;
+        $('qTag').textContent = t.tag;
+        $('factBox').style.background = t.factBg;
+        $('factBox').style.border = `1px solid ${t.factBorder}`;
+        $('factLabel').style.color = t.tagColor;
+        $('nextBtn').style.background = t.grad;
+        $('nextBtn').style.boxShadow = `0 8px 32px ${t.bg}55`;
+    }
+
+    function startQuiz() {
+        if (played()) {
+            $('prevPts').textContent = localStorage.getItem('qfun_pts') || '0';
+            $('hsAlready').textContent = hs();
+            showScreen('already'); return;
+        }
+        cq = 0; pts = 0; correct = 0; streak = 0; bestStreak = 0; answered = false; totalTime = 0;
+        $('liveScore').textContent = '0';
+        $('streakBadge').classList.remove('show');
+        showScreen('quiz');
+        loadQ();
+    }
+
+    function loadQ() {
+        answered = false;
+        const q = questions[cq];
+        applyTheme(cq);
+
+        $('qCounter').textContent = `${cq+1}/${TOTAL}`;
+        $('progressFill').style.width = `${((cq+1)/TOTAL)*100}%`;
+        $('qText').textContent = q.q;
+
+        const imgC = $('qImg');
+        const img = new Image();
+        img.onload = () => { imgC.innerHTML = ''; img.style.cssText = 'width:100%;height:100%;object-fit:cover;'; imgC.appendChild(img); };
+        img.onerror = () => { imgC.innerHTML = '🍽️'; };
+        img.src = q.img;
+
+        const box = $('optsBox');
+        box.innerHTML = '';
+        q.opts.forEach((o, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt';
+            btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${o}</span>`;
+            btn.onclick = () => answer(i);
+            box.appendChild(btn);
+        });
+
+        $('factBox').classList.remove('show');
+        $('nextWrap').classList.remove('show');
+        $('app').scrollTop = 0;
+        startTimer();
+    }
+
+    function startTimer() {
+        const fg = $('timerFg');
+        const num = $('timerNum');
+        const circ = 2 * Math.PI * 22;
+        fg.style.strokeDasharray = circ;
+        fg.style.strokeDashoffset = '0';
+        fg.style.stroke = themes[cq].bg;
+        num.textContent = TIME_Q;
+        qStart = Date.now();
+        clearInterval(timerInt);
+        timerInt = setInterval(() => {
+            if (answered) { clearInterval(timerInt); return; }
+            const el = (Date.now() - qStart) / 1000;
+            const remaining = Math.max(0, TIME_Q - el);
+            const pct = remaining / TIME_Q;
+            fg.style.strokeDashoffset = circ * (1 - pct);
+            num.textContent = Math.ceil(remaining);
+            if (pct < 0.2) fg.style.stroke = 'var(--wrong)';
+            else if (pct < 0.4) fg.style.stroke = 'var(--gold)';
+            else fg.style.stroke = themes[cq].bg;
+            if (el >= TIME_Q) { clearInterval(timerInt); timeUp(); }
+        }, 100);
+    }
+
+    function timeUp() {
+        if (answered) return;
+        answered = true; streak = 0;
+        const btns = document.querySelectorAll('.opt');
+        btns[questions[cq].ans].classList.add('correct');
+        btns.forEach(b => b.disabled = true);
+        $('factText').textContent = "Tiempo! " + questions[cq].fact;
+        $('factBox').classList.add('show');
+        updateStreak();
+        setTimeout(() => {
+            $('nextWrap').classList.add('show');
+            $('factBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 800);
+    }
+
+    function spawnConfetti() {
+        const colors = ['#FF6B6B','#6C63FF','#E040FB','#00E676','#FFD54F','#00BCD4','#FF2D87','#FF9100'];
+        for (let i = 0; i < 20; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti-piece';
+            c.style.left = Math.random() * 100 + '%';
+            c.style.background = colors[Math.floor(Math.random() * colors.length)];
+            c.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+            c.style.animationDelay = Math.random() * 0.3 + 's';
+            c.style.width = (6 + Math.random() * 8) + 'px';
+            c.style.height = (6 + Math.random() * 8) + 'px';
+            c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+            document.body.appendChild(c);
+            setTimeout(() => c.remove(), 3000);
+        }
+    }
+
+    function showPts(p) {
+        const el = document.createElement('div');
+        el.className = 'pts-pop';
+        el.textContent = '+' + p;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2000);
+    }
+
+    function updateStreak() {
+        const sb = $('streakBadge');
+        if (streak >= 2) {
+            sb.classList.add('show');
+            $('streakNum').textContent = 'x' + streak;
+            sb.classList.remove('pop');
+            void sb.offsetWidth;
+            sb.classList.add('pop');
+        } else { sb.classList.remove('show'); }
+    }
+
+    function answer(i) {
+        if (answered) return;
+        answered = true;
+        clearInterval(timerInt);
+        const el = (Date.now() - qStart) / 1000;
+        totalTime += el;
+        const q = questions[cq];
+        const btns = document.querySelectorAll('.opt');
+        const ok = i === q.ans;
+
+        if (ok) {
+            correct++; streak++;
+            if (streak > bestStreak) bestStreak = streak;
+            let p = BASE_PTS + Math.round(Math.max(0, SPEED_MAX * (1 - el / TIME_Q)));
+            if (streak >= 2) p += STREAK_BONUS * (streak - 1);
+            pts += p;
+            btns[i].classList.add('correct');
+            showPts(p);
+            spawnConfetti();
+            $('liveScore').textContent = pts;
+        } else {
+            streak = 0;
+            btns[i].classList.add('wrong');
+            setTimeout(() => btns[q.ans].classList.add('correct'), 400);
+        }
+
+        btns.forEach(b => b.disabled = true);
+        updateStreak();
+        $('factText').textContent = q.fact;
+        $('factBox').classList.add('show');
+        setTimeout(() => $('factBox').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+        setTimeout(() => {
+            $('nextWrap').classList.add('show');
+            $('nextWrap').scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }, 1200);
+    }
+
+    function nextQ() {
+        cq++;
+        if (cq < TOTAL) loadQ();
+        else showResults();
+    }
+
+    function showResults() {
+        const nr = save(pts);
+        $('rPts').textContent = pts;
+        $('rCorrect').textContent = `${correct}/${TOTAL} respuestas correctas`;
+        $('sCorrect').textContent = correct;
+        $('sStreak').textContent = bestStreak;
+        $('sSpeed').textContent = (totalTime / TOTAL).toFixed(1) + 's';
+        if (nr) { $('newRec').classList.add('show'); spawnConfetti(); }
+        else $('newRec').classList.remove('show');
+
+        let msg, emoji;
+        if (correct === TOTAL) { msg = 'Perfecto! Eres crack en nutricion!'; emoji = '🏆'; }
+        else if (correct >= 7) { msg = 'Muy bien! Sabes un monton'; emoji = '🎉'; }
+        else if (correct >= 4) { msg = 'Buen intento! Vas aprendiendo'; emoji = '💪'; }
+        else { msg = 'Cada dia se aprende algo nuevo!'; emoji = '🌱'; }
+
+        $('rMsg').textContent = msg;
+        $('rEmoji').textContent = emoji;
+        $('bgGlow').style.background = 'radial-gradient(circle, #6C63FF 0%, transparent 70%)';
+        showScreen('results');
+    }
+
+    function closeQuiz() {
+        cq = 0; pts = 0; correct = 0; streak = 0; bestStreak = 0;
+        clearInterval(timerInt);
+        $('bgGlow').style.background = 'radial-gradient(circle, #6C63FF 0%, transparent 70%)';
+        const h = hs();
+        if (h > 0) { $('hsPill').classList.add('show'); $('hsStart').textContent = h; }
+        showScreen('start');
+    }
+    </script>
+</body>
+</html>
